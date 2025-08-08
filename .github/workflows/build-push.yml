@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -47,13 +49,23 @@ jobs:
             type=sha,prefix=,format=short
             type=ref,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
+          flavor: |
+            latest=auto
+          labels: |
+            org.opencontainers.image.title={{repo}}
+            org.opencontainers.image.description={{repo}}
+            org.opencontainers.image.vendor={{repo}}
+            org.opencontainers.image.source={{repo}}
+            org.opencontainers.image.version={{version}}
+            org.opencontainers.image.revision={{sha}}
+            org.opencontainers.image.created={{created}}
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         with:
           context: .
           file: Dockerfile.prod
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -63,6 +75,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
 
       - name: Summary
+        if: github.event_name != 'pull_request'
         run: |
           echo "Image push success"
           echo "Image name: ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}"
