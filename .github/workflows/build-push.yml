@@ -39,24 +39,11 @@ jobs:
           username: ${{ env.REGISTRY_USERNAME }}
           password: ${{ env.REGISTRY_PASSWORD }}
 
-      - name: Extract metadata for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha,prefix=,format=short
-            type=raw,value=latest,enable={{is_default_branch}}
-          flavor: |
-            latest=auto
-          labels: |
-            org.opencontainers.image.title={{repo}}
-            org.opencontainers.image.description={{repo}}
-            org.opencontainers.image.vendor={{repo}}
-            org.opencontainers.image.source={{repo}}
-            org.opencontainers.image.version={{version}}
-            org.opencontainers.image.revision={{sha}}
-            org.opencontainers.image.created={{created}}
+      - name: Generate tags
+        id: tags
+        run: |
+          echo "sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+          echo "latest=latest" >> $GITHUB_OUTPUT
 
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
@@ -64,8 +51,9 @@ jobs:
           context: .
           file: Dockerfile.prod
           push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}:${{ steps.tags.outputs.sha }}
+            ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}:${{ steps.tags.outputs.latest }}
           build-args: |
             NODE_ENV=${{ env.NODE_ENV }}
           cache-from: type=gha
@@ -77,5 +65,4 @@ jobs:
         run: |
           echo "Image push success"
           echo "Image name: ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}"
-          echo "Tags: ${{ steps.meta.outputs.tags }}"
-          echo "Labels: ${{ steps.meta.outputs.labels }}"
+          echo "Tags: ${{ steps.tags.outputs.sha }}, ${{ steps.tags.outputs.latest }}"
