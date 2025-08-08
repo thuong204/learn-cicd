@@ -45,9 +45,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.REGISTRY_USERNAME }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=sha,prefix=,format=long
             type=sha,prefix=,format=short
-            type=ref,prefix=
             type=raw,value=latest,enable={{is_default_branch}}
           flavor: |
             latest=auto
